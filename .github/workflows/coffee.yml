@@ -1,0 +1,20 @@
+name: Coffee
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/coffee.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -y -f lavfi -i color=0x101522:s=720x1280:r=30:d=10 -f lavfi -i 'aevalsrc=0.2*sin(345*t)*exp(-12*mod(t\,0.5))+0.05*sin(1382*t)*exp(-7*mod(t\,0.75)):d=10' -vf "drawtext=font=DejaVuSans:text='Кофе за 300 ₽?':fontsize=68:fontcolor=white:x=(w-tw)/2:y=500:enable='lt(t,2)',drawtext=font=DejaVuSans:text='22 дня = 6 600 ₽':fontsize=66:fontcolor=gold:x=(w-tw)/2:y=500:enable='between(t,2,4)',drawtext=font=DejaVuSans:text='Кофе я оставил.':fontsize=64:fontcolor=white:x=(w-tw)/2:y=500:enable='between(t,4.03,6)',drawtext=font=DejaVuSans:text='А три забытые подписки':fontsize=48:fontcolor=white:x=(w-tw)/2:y=500:enable='gt(t,6)',drawtext=font=DejaVuSans:text='отменил.':fontsize=80:fontcolor=gold:x=(w-tw)/2:y=590:enable='gt(t,7)',drawbox=x=90:y=840:w=540:h=4:color=gold:t=fill" -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart coffee.mp4
+          git add coffee.mp4
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish coffee.mp4'
+          git push origin HEAD:main
