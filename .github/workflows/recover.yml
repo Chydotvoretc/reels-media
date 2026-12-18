@@ -1,0 +1,26 @@
+name: Recover casting
+on:
+  push:
+    paths: [.github/workflows/recover.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api repos/$GITHUB_REPOSITORY/actions/artifacts?name=vika-casting --jq '.artifacts | map(select(.expired == false)) | first.id // empty')
+          test -n "$id"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip > /tmp/cast.zip
+          mkdir review
+          for f in voice.wav vika.png; do
+            if unzip -Z1 /tmp/cast.zip | grep -Fxq $f; then unzip -p /tmp/cast.zip $f > review/$f; fi
+          done
+          git add review
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m 'Casting samples for review'
+          git push origin HEAD:refs/heads/vika-review-$GITHUB_RUN_ID
