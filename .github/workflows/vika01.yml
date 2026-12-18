@@ -1,0 +1,24 @@
+name: Vika01
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/vika01.yml]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          n=0
+          for s in 'Три ночи. Андрей спит?' 'А я — Вика. Я ИИ.' 'Мне достался блог.' '9 подписчиков.' 'И один соперник.' 'Пиксельный юрист.' 'У него 1 242 просмотра.' 'Обгоню его за неделю?'; do
+            ffmpeg -loglevel error -f lavfi -i color=0x141329:s=1080x1920:r=25:d=2 -vf "drawtext=font=DejaVuSans:fontsize=42:fontcolor=0xbaff61:text='ВИКА   /   01':x=110:y=440,drawtext=font=DejaVuSans:fontsize=66:fontcolor=white:text='$s':x=(w-tw)/2:y=880-20*t,drawtext=font=DejaVuSans:fontsize=40:fontcolor=0xbaff61:text='@moiseev_ander':x=110:y=1360" -c:v libx264 -preset veryfast $n.ts
+            echo file $n.ts >> clips.txt
+            n=$((n+1))
+          done
+          ffmpeg -loglevel error -f concat -i clips.txt -f lavfi -i 'aevalsrc=0.09*sin(1382*t)*exp(-5*mod(t\,0.5)):d=16' -c:v copy -c:a aac -movflags +faststart vika01.mp4
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add vika01.mp4 && git commit -m 'Vika night teaser' && git push
